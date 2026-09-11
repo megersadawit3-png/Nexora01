@@ -5,7 +5,7 @@ Aggregates all v1 endpoint routers.
 
 from fastapi import APIRouter
 
-from src.api.v1 import auth, users
+from src.api.v1 import auth, roles, users
 
 api_router = APIRouter(prefix="/api/v1")
 
@@ -14,3 +14,6 @@ api_router.include_router(auth.router)
 
 # User Management
 api_router.include_router(users.router)
+
+# Roles & Permissions
+api_router.include_router(roles.router)
