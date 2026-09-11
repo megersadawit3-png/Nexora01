@@ -429,4 +429,4 @@ def test_list_formulas(client: TestClient, auth_headers: dict):
     )
     assert response.status_code == 200
     assert isinstance(response.json()["data"], list)
-  
+    
