@@ -12,6 +12,7 @@ from src.api.v1 import (
     production,
     products,
     roles,
+    sales,
     users,
 )
 
@@ -37,3 +38,6 @@ api_router.include_router(inventory.router)
 
 # Production Orders
 api_router.include_router(production.router)
+
+# Sales: Customers, Sales Orders
+api_router.include_router(sales.router)
