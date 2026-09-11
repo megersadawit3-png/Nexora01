@@ -5,7 +5,15 @@ Aggregates all v1 endpoint routers.
 
 from fastapi import APIRouter
 
-from src.api.v1 import auth, inventory, organizations, products, roles, users
+from src.api.v1 import (
+    auth,
+    inventory,
+    organizations,
+    production,
+    products,
+    roles,
+    users,
+)
 
 api_router = APIRouter(prefix="/api/v1")
 
@@ -26,3 +34,6 @@ api_router.include_router(products.router)
 
 # Inventory: Warehouses, Stock, Movements
 api_router.include_router(inventory.router)
+
+# Production Orders
+api_router.include_router(production.router)
