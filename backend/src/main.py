@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from src.api.v1.router import api_router
 from src.core.config import settings
 from src.core.handlers import register_exception_handlers
 
@@ -45,6 +46,9 @@ app.add_middleware(
 # Register exception handlers
 register_exception_handlers(app)
 
+# Include API routers
+app.include_router(api_router)
+
 
 @app.get("/", tags=["Root"])
 async def root():
@@ -81,4 +85,3 @@ if __name__ == "__main__":
         port=settings.PORT,
         reload=settings.DEBUG,
     )
-    
