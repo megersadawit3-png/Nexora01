@@ -1,7 +1,6 @@
 #!/bin/sh
 # ==========================================
 # Nexora Backend Entrypoint
-# Runs migrations, seeds (if needed), then starts the server
 # ==========================================
 
 set -e
@@ -10,50 +9,55 @@ echo "=========================================="
 echo "Nexora Backend Startup"
 echo "=========================================="
 
-# Wait for database to be ready
+# Wait for database using SQLAlchemy (already installed)
 echo "[1/4] Waiting for database..."
-until python -c "
-import sys
-import psycopg2
+python << 'PYEOF'
 import os
-try:
-    url = os.environ.get('DATABASE_URL', '')
-    # Parse DATABASE_URL
-    parts = url.replace('postgresql://', '').split('@')
-    creds = parts[0].split(':')
-    hostport = parts[1].split('/')
-    host, port = hostport[0].split(':')
-    dbname = hostport[1]
-    conn = psycopg2.connect(
-        host=host, port=port, dbname=dbname,
-        user=creds[0], password=creds[1]
-    )
-    conn.close()
-    sys.exit(0)
-except Exception:
-    sys.exit(1)
-" 2>/dev/null; do
-    echo "  Database not ready, retrying in 2s..."
-    sleep 2
-done
-echo "  Database is ready."
+import sys
+import time
+from sqlalchemy import create_engine, text
+from sqlalchemy.exc import OperationalError
 
-# Run migrations
+url = os.environ.get("DATABASE_URL")
+if not url:
+    print("ERROR: DATABASE_URL is not set")
+    sys.exit(1)
+
+engine = create_engine(url, pool_pre_ping=True)
+
+for attempt in range(1, 61):
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        print("  Database is ready.")
+        sys.exit(0)
+    except OperationalError as e:
+        print(f"  Attempt {attempt}/60: not ready, waiting 2s...")
+        time.sleep(2)
+    except Exception as e:
+        print(f"  Attempt {attempt}/60: error: {e}")
+        time.sleep(2)
+
+print("ERROR: Database not reachable after 120 seconds")
+sys.exit(1)
+PYEOF
+
 echo "[2/4] Running database migrations..."
 alembic upgrade head
 
-# Seed if the database has no users
 echo "[3/4] Checking if seeding is needed..."
-USER_COUNT=$(python -c "
+USER_COUNT=$(python << 'PYEOF'
 from src.core.database import SessionLocal
 from src.models.user import User
+
 db = SessionLocal()
 try:
     count = db.query(User).count()
     print(count)
 finally:
     db.close()
-" 2>/dev/null || echo "0")
+PYEOF
+)
 
 if [ "$USER_COUNT" = "0" ]; then
     echo "  Empty database detected. Seeding..."
@@ -62,6 +66,5 @@ else
     echo "  Database already seeded (users: $USER_COUNT)."
 fi
 
-# Start the server
 echo "[4/4] Starting FastAPI server..."
 exec "$@"
